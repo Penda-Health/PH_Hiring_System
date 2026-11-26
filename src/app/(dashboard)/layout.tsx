@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { UndoToastProvider } from "@/components/ui/undo-toast";
 import { ErrorToastProvider } from "@/components/ui/error-toast";
+import { EmailHealthBanner } from "@/components/layout/email-health-banner";
 
 function DataLoadingGate({ children }: { children: React.ReactNode }) {
   const { loading, error, canEdit } = useRecruitmentData();
@@ -35,6 +36,7 @@ function DataLoadingGate({ children }: { children: React.ReactNode }) {
           View only — you can browse recruitment data, but only Recruitment Users and Managers can create or edit it.
         </div>
       )}
+      <EmailHealthBanner />
       {children}
     </>
   );
