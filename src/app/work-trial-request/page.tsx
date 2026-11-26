@@ -115,12 +115,21 @@ function WorkTrialRequestForm() {
   // selectedRole   = derived final value stored in Airtable
   const [selectedCadre, setSelectedCadre] = React.useState("");
   const [subRole, setSubRole] = React.useState("");
+  // "Other" alone tells the BM nothing, so the candidate types the role in.
+  const [otherRole, setOtherRole] = React.useState("");
 
   // Final role stored in Airtable: sub-role when the cadre has sub-options,
-  // otherwise the cadre name itself (e.g. "Nurse", "Clinical Officer").
-  // Declared up here (not just where it's rendered) because the booked-dates
-  // fetch below also needs it to scope "already booked" to this cadre.
-  const selectedRole = SPECIALIST_SUB_ROLES[selectedCadre] ? subRole : selectedCadre;
+  // "Other: <typed role>" for Other, otherwise the cadre name itself (e.g.
+  // "Nurse", "Clinical Officer"). Declared up here (not just where it's
+  // rendered) because the booked-dates fetch below also needs it to scope
+  // "already booked" to this cadre.
+  const selectedRole = SPECIALIST_SUB_ROLES[selectedCadre]
+    ? subRole
+    : selectedCadre === "Other"
+      ? otherRole.trim()
+        ? `Other: ${otherRole.trim()}`
+        : ""
+      : selectedCadre;
 
   // Schedule step
   const [sessionToken, setSessionToken] = React.useState("");
@@ -526,7 +535,7 @@ function WorkTrialRequestForm() {
   // cadre matches an active SpecialtyConfig — candidates never see that split.
   if (step === "role") {
     const subRoleOptions = SPECIALIST_SUB_ROLES[selectedCadre];
-    const canContinue = selectedCadre && (!subRoleOptions || Boolean(subRole));
+    const canContinue = Boolean(selectedRole);
     return (
       <FormShell brand={BRAND}
         title="What role are you applying for?"
@@ -542,6 +551,7 @@ function WorkTrialRequestForm() {
               onChange={(e) => {
                 setSelectedCadre(e.target.value);
                 setSubRole(""); // reset sub-role whenever primary changes
+                setOtherRole("");
               }}
               className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-penda-blue/40 disabled:opacity-50"
             >
@@ -560,6 +570,20 @@ function WorkTrialRequestForm() {
               }
             </select>
           </div>
+
+          {selectedCadre === "Other" && (
+            <div className="space-y-2">
+              <Label htmlFor="other-role">Which role?</Label>
+              <input
+                id="other-role"
+                value={otherRole}
+                onChange={(e) => setOtherRole(e.target.value)}
+                maxLength={60}
+                placeholder="e.g. Cashier, Optometrist, Physiotherapist"
+                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-penda-blue/40"
+              />
+            </div>
+          )}
 
           {/* Sub-role picker — shown for any cadre in SPECIALIST_SUB_ROLES */}
           {subRoleOptions && (

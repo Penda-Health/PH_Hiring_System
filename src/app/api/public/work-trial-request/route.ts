@@ -132,7 +132,16 @@ export async function GET(request: NextRequest) {
     // Build deduplicated cadre list from open roles (MCMT is internal — excluded)
     const EXCLUDED_DEPTS = new Set(["MCMT"]);
     const seenDepts = new Set<string>();
-    const availableCadres: string[] = [];
+    // The core clinic cadres are always offered. Listing only cadres with a
+    // role open today left nurses and lab techs (none open) picking "Other",
+    // so BMs got "Cadre: Other" and couldn't plan the trial.
+    const availableCadres: string[] = [
+      "Clinical Officer",
+      "Nurse",
+      "Pharmacy Technician",
+      "Laboratory Technician",
+      "Receptionist / Front Office",
+    ];
     for (const r of openRoleRecords) {
       const dept = String(r.fields[F.OpenRoles.DEPARTMENT] ?? "").trim();
       if (!dept || EXCLUDED_DEPTS.has(dept) || seenDepts.has(dept)) continue;
