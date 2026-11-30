@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyRefereeToken } from "@/lib/forms/tokens";
-import { loadRefereeFormData, submitRefereeForm, saveRefereeDraft } from "@/lib/forms/referee-form";
+import { loadRefereeFormData, submitRefereeForm, saveRefereeDraft, refereeLinkExpiredFor } from "@/lib/forms/referee-form";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
@@ -19,6 +19,8 @@ export async function GET(request: NextRequest) {
   try {
     const data = await loadRefereeFormData(payload.refCheckId, payload.refereeNum);
     if (!data) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    // A referee who already responded still sees their "thank you" screen.
+    if (data.linkExpired && !data.alreadySubmitted) return NextResponse.json({ error: "expired" }, { status: 401 });
     return NextResponse.json(data);
   } catch (err) {
     console.error("[api/public/referee] GET failed:", err);
@@ -97,6 +99,7 @@ export async function POST(request: NextRequest) {
     const existing = await loadRefereeFormData(payload.refCheckId, payload.refereeNum);
     if (!existing) return NextResponse.json({ error: "not_found" }, { status: 404 });
     if (existing.alreadySubmitted) return NextResponse.json({ error: "already_submitted" }, { status: 409 });
+    if (existing.linkExpired) return NextResponse.json({ error: "expired" }, { status: 401 });
     // Never trust a client-side "I verified" flag — re-check server-side
     // that a matching Google sign-in (or a TA override) was actually
     // persisted against this referee slot. See google-verify.ts. The one
@@ -185,6 +188,9 @@ export async function PATCH(request: NextRequest) {
   if (!payload) return NextResponse.json({ error: "expired" }, { status: 401 });
 
   try {
+    const expired = await refereeLinkExpiredFor(payload.refCheckId);
+    if (expired === null) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    if (expired) return NextResponse.json({ error: "expired" }, { status: 401 });
     await saveRefereeDraft(payload.refCheckId, payload.refereeNum, result.data.draft);
     return NextResponse.json({ ok: true });
   } catch (err) {

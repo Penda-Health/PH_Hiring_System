@@ -408,6 +408,11 @@ export const referenceCheckSchema = z.object({
   verifiedAt: z.string().max(40).nullable(),
   verifiedBy: z.string().trim().max(150).nullable(),
   initiatedAt: z.string().max(40).nullable(),
+  linkExpiresOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
   reportPdfUrl: z.string().max(2000).nullable().optional(),
 });
 

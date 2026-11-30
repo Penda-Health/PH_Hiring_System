@@ -1007,6 +1007,16 @@ verified anyway"** — which stamps `Referee{1-4} Google Verified Override
 By` with their name and unblocks that referee's already-submitted answers
 without requiring a resubmission.
 
+**Referee link expiry.** Referee links have no built-in expiry, because
+late referees kept hitting dead 14-day links. Links sent before this change
+still work, even if their old 14 days have passed. Instead, each check has
+an optional **Link Expires On** date (`Reference Checks` table, added by
+`npm run airtable:schema`) that staff set or clear from the reference check
+card ("Set expiry" / "Change" / "No expiry"). It's the last day the links
+work, inclusive, in Nairobi time. Blank means they never expire. The server
+checks it on every use of a link, so changing it also applies to links that
+were already emailed.
+
 New env var:
 
 ```

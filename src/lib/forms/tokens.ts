@@ -73,10 +73,14 @@ export async function signBmFeedbackToken(
 }
 
 export async function signRefereeToken(payload: Omit<RefereeTokenPayload, "type">): Promise<string> {
+  // No built-in expiry: referees are often slow to respond, and a fixed 14d
+  // window stranded late referees with a dead link. Expiry is now an optional
+  // per-check date ("Link Expires On") that staff set from the reference
+  // check card, enforced server-side against the record on every use (see
+  // isRefereeLinkExpired), so it can be extended or cleared after sending.
   return new SignJWT({ type: "referee", ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("14d")
     .sign(secret());
 }
 
@@ -115,9 +119,29 @@ export async function verifyRefereeToken(token: string): Promise<RefereeTokenPay
     const { payload } = await jwtVerify(token, secret());
     if (payload.type !== "referee") return null;
     return payload as unknown as RefereeTokenPayload;
-  } catch {
+  } catch (err) {
+    // Links sent before the built-in expiry was removed carry a 14-day exp.
+    // jose checks the signature before the claims, so a JWTExpired here is
+    // still a genuine token. Accept it; the per-check "Link Expires On" date
+    // is what decides expiry now.
+    if (err instanceof errors.JWTExpired && err.payload.type === "referee") {
+      return err.payload as unknown as RefereeTokenPayload;
+    }
     return null;
   }
+}
+
+/**
+ * True once a reference check's optional "Link Expires On" date has passed.
+ * The date is the last day the links work, inclusive, in Nairobi time
+ * (EAT, UTC+3, no DST). Blank means the links never expire.
+ */
+export function isRefereeLinkExpired(linkExpiresOn: string | null | undefined, now: Date = new Date()): boolean {
+  if (!linkExpiresOn) return false;
+  const day = linkExpiresOn.slice(0, 10);
+  const endOfDay = Date.parse(`${day}T23:59:59.999+03:00`);
+  if (Number.isNaN(endOfDay)) return false;
+  return now.getTime() > endOfDay;
 }
 
 export async function verifyConfirmEmploymentToken(token: string): Promise<ConfirmEmploymentTokenPayload | null> {

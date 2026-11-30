@@ -70,6 +70,8 @@ export async function GET(request: NextRequest) {
     if (!existing || existing.alreadySubmitted) {
       return redirectTo(state, { verifyError: "failed" });
     }
+    // Back to /referee, whose load shows the "Link expired" screen.
+    if (existing.linkExpired) return redirectTo(state);
 
     const identity = await exchangeYahooCode(code);
     if (!identity) {

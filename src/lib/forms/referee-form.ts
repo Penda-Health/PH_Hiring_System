@@ -14,6 +14,7 @@ import { generateReferenceCheckReportPdf } from "@/lib/reports/reference-check-r
 import { generateReferenceCheckInsights, outcomeAfterInsights } from "@/lib/ai/reference-check-summary";
 import { tryAdvanceToOffer } from "@/lib/forms/candidate-offer-readiness";
 import { resolveVerificationMethod, VerificationMethod } from "@/lib/forms/verification-method";
+import { isRefereeLinkExpired } from "@/lib/forms/tokens";
 
 export type RefereeFormData = {
   candidateName: string;
@@ -32,7 +33,16 @@ export type RefereeFormData = {
   verificationMethod: VerificationMethod;
   /** Opaque autosaved-draft blob from a previous session on this (or another) device — see saveRefereeDraft / referee-draft.ts. Null if no draft has been saved server-side yet. */
   draftJson: string | null;
+  /** True once the check's optional "Link Expires On" date has passed — routes treat the link as expired. */
+  linkExpired: boolean;
 };
+
+/** Whether this check's referee links are past their optional "Link Expires On" date. Null if the check doesn't exist. */
+export async function refereeLinkExpiredFor(refCheckId: string): Promise<boolean | null> {
+  const record = await getRecord(TABLE_NAMES.ReferenceChecks, refCheckId);
+  if (!record) return null;
+  return isRefereeLinkExpired(referenceCheckFromAirtable(record).linkExpiresOn);
+}
 
 export async function loadRefereeFormData(refCheckId: string, refereeNum: 1 | 2 | 3 | 4): Promise<RefereeFormData | null> {
   const record = await getRecord(TABLE_NAMES.ReferenceChecks, refCheckId);
@@ -74,6 +84,7 @@ export async function loadRefereeFormData(refCheckId: string, refereeNum: 1 | 2 
     googleVerified: !!referee.googleVerified || !!referee.googleVerifiedOverrideBy,
     verificationMethod,
     draftJson: referee.draftJson ?? null,
+    linkExpired: isRefereeLinkExpired(refCheck.linkExpiresOn),
   };
 }
 

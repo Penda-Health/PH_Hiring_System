@@ -492,6 +492,7 @@ const F = {
     VERIFIED_AT: "Verified At",
     VERIFIED_BY: "Verified By",
     INITIATED_AT: "Initiated At",
+    LINK_EXPIRES_ON: "Link Expires On",
     AI_OVERALL_STATUS: "AI Overall Status",
     AI_SUMMARY: "AI Summary",
     AI_RECOMMENDATION_SCORE: "AI Recommendation Score",
@@ -1251,6 +1252,9 @@ const TABLES = [
       { name: F.ReferenceChecks.VERIFIED_AT, type: "date", options: dateOpts },
       { name: F.ReferenceChecks.VERIFIED_BY, type: "singleLineText" },
       { name: F.ReferenceChecks.INITIATED_AT, type: "date", options: dateOpts },
+      // Optional last day referee links work (inclusive, Nairobi time).
+      // Blank = links never expire. Set from the reference check card.
+      { name: F.ReferenceChecks.LINK_EXPIRES_ON, type: "date", options: dateOpts },
       // AI "intelligence and insights layer" (src/lib/ai/reference-check-summary.ts)
       // — persisted here (not just embedded in the PDF) so it shows on the
       // dashboard card and flows into Penny's chat context. Array-shaped

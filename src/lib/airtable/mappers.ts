@@ -850,6 +850,9 @@ export function referenceCheckFromAirtable(r: AirtableRecord): ReferenceCheck {
     verifiedAt: opt(f[F.ReferenceChecks.VERIFIED_AT]) ?? null,
     verifiedBy: opt(f[F.ReferenceChecks.VERIFIED_BY]) ?? null,
     initiatedAt: opt(f[F.ReferenceChecks.INITIATED_AT]) ?? null,
+    // Left undefined (not null) when blank, so saves that spread a whole
+    // record back never write this field unless someone actually set it.
+    linkExpiresOn: opt<string>(f[F.ReferenceChecks.LINK_EXPIRES_ON]),
     // Server-attached PDF backup (see submitRefereeForm) — first attachment
     // in the field, if any; the field is cleared-then-uploaded so it never
     // holds more than one file.
@@ -880,6 +883,8 @@ export function referenceCheckToAirtable(rc: Partial<ReferenceCheck>) {
     [F.ReferenceChecks.VERIFIED_AT]: rc.verifiedAt?.slice(0, 10) ?? rc.verifiedAt,
     [F.ReferenceChecks.VERIFIED_BY]: rc.verifiedBy,
     [F.ReferenceChecks.INITIATED_AT]: rc.initiatedAt?.slice(0, 10) ?? rc.initiatedAt,
+    // null is a deliberate "clear it" (links never expire), so pass it through.
+    [F.ReferenceChecks.LINK_EXPIRES_ON]: rc.linkExpiresOn?.slice(0, 10) ?? rc.linkExpiresOn,
     ...aiInsightsToAirtable(rc.aiInsights),
   });
 }

@@ -455,6 +455,9 @@ export const F = {
     VERIFIED_AT: "Verified At",
     VERIFIED_BY: "Verified By",
     INITIATED_AT: "Initiated At",
+    // Optional last day the referee links work (inclusive). Blank = never
+    // expire. Set from the reference check card; see isRefereeLinkExpired.
+    LINK_EXPIRES_ON: "Link Expires On",
     AI_OVERALL_STATUS: "AI Overall Status",
     AI_SUMMARY: "AI Summary",
     AI_RECOMMENDATION_SCORE: "AI Recommendation Score",

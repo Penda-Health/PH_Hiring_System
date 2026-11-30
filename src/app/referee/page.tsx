@@ -787,7 +787,9 @@ function RefereeForm() {
             ? "This reference has already been submitted."
             : body.error === "google_verification_required"
               ? "Please verify with Google before submitting."
-              : "Something went wrong. Please try again."
+              : body.error === "expired"
+                ? "This link has expired. Please contact the recruitment team for a new one."
+                : "Something went wrong. Please try again."
         );
       }
       if (token) clearDraft(token);

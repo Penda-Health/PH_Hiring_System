@@ -12,6 +12,7 @@ import { RefereeStatusRow } from "./referee-status-row";
 import { VerifyReferenceCheckDialog } from "./verify-reference-check-dialog";
 import { EditReferenceCheckDialog } from "./edit-reference-check-dialog";
 import { ResendRefereeDialog } from "./resend-referee-dialog";
+import { LinkExpiryControl } from "./link-expiry-control";
 import { AI_STATUS_STYLES, getCandidateForRefCheck, OUTCOME_STYLES, STATUS_STYLES } from "@/lib/reference-check-helpers";
 import { useRecruitmentData } from "@/lib/data-store/recruitment-context";
 
@@ -177,6 +178,8 @@ export function ReferenceCheckCard({
             })}
           </div>
         )}
+
+        <LinkExpiryControl refCheck={refCheck} canEdit={canEdit} onSave={updateReferenceCheck} />
 
         {refCheck.driveFolderUrl && (
           <a

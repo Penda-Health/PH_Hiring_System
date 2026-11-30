@@ -664,6 +664,8 @@ export interface ReferenceCheck {
   verifiedBy: string | null;
   /** When referee emails actually went out — anchors the 24h reminder automation. Null until verified/sent. */
   initiatedAt: string | null;
+  /** Last day (YYYY-MM-DD, inclusive, Nairobi time) the referee links work. Null/absent = links never expire. */
+  linkExpiresOn?: string | null;
   /** Persisted AI analysis, null until generated (or if generation has never succeeded). */
   aiInsights: ReferenceCheckAiInsights | null;
   /**

@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
     const existing = await loadRefereeFormData(payload.refCheckId, payload.refereeNum);
     if (!existing) return NextResponse.json({ error: "not_found" }, { status: 404 });
     if (existing.alreadySubmitted) return NextResponse.json({ error: "already_submitted" }, { status: 409 });
+    if (existing.linkExpired) return NextResponse.json({ error: "expired" }, { status: 401 });
 
     const identity = await verifyGoogleIdToken(result.data.credential);
     if (!identity) return NextResponse.json({ error: "invalid_google_token" }, { status: 400 });
