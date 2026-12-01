@@ -856,6 +856,46 @@ Per the original forms spec, these are intentionally not built yet: actual
 Gmail/SMS sending (Airtable's native "Send email" action covers this for
 now), and a `/forms/test` dev harness.
 
+### 4.5.3a Work-trial booking: the role in emails and Google Chat
+
+The candidate's role is saved in the Work Trial's **`Specialty`** field
+(plain text), never in `Role`, which is empty for self-booked candidates.
+It holds the cadre ("Nurse", "Clinical Officer"), a specialist sub-role
+("Dentist", "Sonographer Incharge"), or, when the candidate picked Other
+and typed their role, `Other: <what they typed>` (e.g. `Other: Cashier`).
+The booking form always lists the core cadres, so "Other" is the exception.
+
+- **BM booking email:** insert `{Specialty}` for the cadre line and subject.
+- **"New Work Trial Booked" Google Chat message (Worktrial Bot):** the
+  automation must read the field's *value*. Messages showing a literal
+  "Role: Specialty" mean the script typed the field name instead. Use
+  this script (input variable `recordId` = the trigger record's ID; same
+  trigger as the BM booking email):
+
+  ```javascript
+  let { recordId } = input.config();
+  let table = base.getTable("Work Trials");
+  let r = await table.selectRecordAsync(recordId);
+  if (!r) throw new Error("Work trial not found: " + recordId);
+  const val = (f) => r.getCellValueAsString(f).trim() || "—";
+  let text =
+    "📅 *New Work Trial Booked*\n" +
+    `*Candidate:* ${val("Candidate Name")}\n` +
+    `*Phone:* ${val("Candidate Phone")}\n` +
+    `*Branch:* ${val("Branch Name")}\n` +
+    `*Date:* ${val("Date")}\n` +
+    `*Role:* ${val("Specialty")}`;
+  let res = await fetch("PASTE_THE_GOOGLE_CHAT_WEBHOOK_URL_HERE", {
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw new Error("Google Chat webhook failed: " + res.status + " " + (await res.text()));
+  ```
+
+  The final `throw` marks the run as failed in run history, so Airtable's
+  failure notification reaches the automation owner.
+
 ### 4.5.4 Work-trial form: online vs. uploaded
 
 On `/bm-feedback`, after picking BM/In-Charge, the submitter chooses **Fill
