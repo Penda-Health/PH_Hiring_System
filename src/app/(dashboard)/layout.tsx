@@ -12,6 +12,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { UndoToastProvider } from "@/components/ui/undo-toast";
 import { ErrorToastProvider } from "@/components/ui/error-toast";
 import { EmailHealthBanner } from "@/components/layout/email-health-banner";
+import { FollowUpBanner } from "@/components/layout/follow-up-banner";
 
 function DataLoadingGate({ children }: { children: React.ReactNode }) {
   const { loading, error, canEdit } = useRecruitmentData();
@@ -37,6 +38,7 @@ function DataLoadingGate({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <EmailHealthBanner />
+      <FollowUpBanner />
       {children}
     </>
   );
