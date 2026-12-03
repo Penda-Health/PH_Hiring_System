@@ -23,6 +23,8 @@ import { FEEDBACK_STATE_STYLES } from "@/components/work-trials/feedback-state-s
 import { MONTH_RANGE_OPTIONS, MonthRangeOption } from "@/lib/pipeline-helpers";
 import { isWithinMonthRange } from "@/lib/date-utils";
 import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
+import { SortSelect, useRememberedSort } from "@/components/ui/sort-select";
+import { WORK_TRIAL_SORTS, WorkTrialSort, sortWorkTrials } from "@/lib/sorting";
 
 type StatusFilter = "all" | "Awaiting Arrival" | "Awaiting Score" | "Complete";
 type BookedFilter = "all" | "booked" | "not-booked";
@@ -59,6 +61,7 @@ export default function WorkTrialsPage() {
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
   const [bookedFilter, setBookedFilter] = React.useState<BookedFilter>("all");
   const [branchFilter, setBranchFilter] = React.useState("all");
+  const [sort, setSort] = useRememberedSort<WorkTrialSort>("work-trials-sort", WORK_TRIAL_SORTS, "activity");
   // Work trials accumulate indefinitely, so default to a recent rolling
   // window rather than dumping every trial the org has ever run onto one
   // page — "Last 30 days" mirrors the same MonthRangeOption pattern the
@@ -235,7 +238,7 @@ export default function WorkTrialsPage() {
   // Filtered list
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
-    return dateFiltered.filter((trial) => {
+    const matching = dateFiltered.filter((trial) => {
       const candidate = getCandidateForTrial(trial, candidates);
       const status = getDisplayStatus(trial);
 
@@ -247,7 +250,8 @@ export default function WorkTrialsPage() {
       if (q && !candidate?.name.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [dateFiltered, candidates, statusFilter, bookedFilter, branchFilter, search]);
+    return sortWorkTrials(matching, sort, candidates, branches);
+  }, [dateFiltered, candidates, branches, statusFilter, bookedFilter, branchFilter, search, sort]);
 
   const statusCounts = React.useMemo(() => {
     const counts: Record<string, number> = { all: dateFiltered.length, "Awaiting Arrival": 0, "Awaiting Score": 0, "Complete": 0 };
@@ -415,6 +419,8 @@ export default function WorkTrialsPage() {
           </SelectContent>
         </Select>
 
+        <SortSelect value={sort} onChange={setSort} options={WORK_TRIAL_SORTS} />
+
         <div className="ml-auto flex items-center gap-1 rounded-md border border-border p-0.5">
           <button
             onClick={() => setView("kanban")}
@@ -449,11 +455,12 @@ export default function WorkTrialsPage() {
               const colTrials = filtered.filter((t) => getDisplayStatus(t) === col.status);
               // In Awaiting Score, group by why it's waiting: unconfirmed
               // arrivals first (the BM hasn't touched them), then no-shows
-              // to close out, then arrived-and-awaiting-scores.
+              // to close out, then arrived-and-awaiting-scores. Within each
+              // group the chosen sort order is kept (Array.sort is stable).
               const feedbackCounts = new Map<FeedbackState, number>();
               if (col.status === "Awaiting Score") {
                 const order: Record<FeedbackState, number> = { "arrival-unconfirmed": 0, "no-show": 1, "score-pending": 2 };
-                colTrials.sort((a, b) => order[getFeedbackState(a)!] - order[getFeedbackState(b)!] || a.date.localeCompare(b.date));
+                colTrials.sort((a, b) => order[getFeedbackState(a)!] - order[getFeedbackState(b)!]);
                 for (const t of colTrials) {
                   const f = getFeedbackState(t)!;
                   feedbackCounts.set(f, (feedbackCounts.get(f) ?? 0) + 1);

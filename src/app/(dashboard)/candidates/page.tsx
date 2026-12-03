@@ -18,6 +18,8 @@ import { ScheduleInterviewDialog } from "@/components/interviews/schedule-interv
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SortSelect, useRememberedSort } from "@/components/ui/sort-select";
+import { CANDIDATE_SORTS, CandidateSort, sortCandidates } from "@/lib/sorting";
 
 const PAGE_SIZE = 20;
 
@@ -46,6 +48,7 @@ export default function CandidatesPage() {
   const [statusGroup, setStatusGroup] = React.useState("all");
   const [view, setView] = React.useState<CandidatesViewMode>("list");
   const [page, setPage] = React.useState(0);
+  const [sort, setSort] = useRememberedSort<CandidateSort>("candidates-sort", CANDIDATE_SORTS, "activity");
 
   const [viewingCandidate, setViewingCandidate] = React.useState<Candidate | null>(null);
   const [editingCandidate, setEditingCandidate] = React.useState<Candidate | null>(null);
@@ -71,7 +74,7 @@ export default function CandidatesPage() {
 
   const filtered = React.useMemo(() => {
     const search = filters.search.trim().toLowerCase();
-    return candidates.filter((c) => {
+    const matching = candidates.filter((c) => {
       const role = roleById.get(c.roleId ?? "");
       const candidateSegment = c.segment ?? role?.segment;
       const candidateDepartment = c.department ?? role?.department;
@@ -82,9 +85,10 @@ export default function CandidatesPage() {
       if (joiningFilter !== "all" && (c.stage !== "Hired" || joiningState(c) !== joiningFilter)) return false;
       return true;
     });
-  }, [candidates, roleById, filters, statusGroup, joiningFilter]);
+    return sortCandidates(matching, sort, openRoles);
+  }, [candidates, roleById, openRoles, filters, statusGroup, joiningFilter, sort]);
 
-  React.useEffect(() => setPage(0), [filters, statusGroup, joiningFilter]);
+  React.useEffect(() => setPage(0), [filters, statusGroup, joiningFilter, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
@@ -107,7 +111,10 @@ export default function CandidatesPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CandidatesFilters filters={filters} onChange={setFilters} />
+        <div className="flex flex-wrap items-center gap-3">
+          <CandidatesFilters filters={filters} onChange={setFilters} />
+          <SortSelect value={sort} onChange={setSort} options={CANDIDATE_SORTS} className="w-48" />
+        </div>
         <CandidatesViewToggle view={view} onChange={setView} />
       </div>
 

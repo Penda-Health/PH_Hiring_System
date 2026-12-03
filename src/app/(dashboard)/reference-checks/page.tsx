@@ -11,6 +11,8 @@ import { MONTH_RANGE_OPTIONS, MonthRangeOption } from "@/lib/pipeline-helpers";
 import { isWithinMonthRange } from "@/lib/date-utils";
 import { getCandidateForRefCheck } from "@/lib/reference-check-helpers";
 import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
+import { SortSelect, useRememberedSort } from "@/components/ui/sort-select";
+import { REFERENCE_SORTS, ReferenceSort, sortReferenceChecks } from "@/lib/sorting";
 import { ShieldAlert, Mail, UserCheck, Send, ListChecks, Scale } from "lucide-react";
 
 type StatusFilter = "all" | ReferenceCheck["status"];
@@ -30,6 +32,7 @@ export default function ReferenceChecksPage() {
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
   const [outcomeFilter, setOutcomeFilter] = React.useState<OutcomeFilter>("all");
   const [search, setSearch] = React.useState("");
+  const [sort, setSort] = useRememberedSort<ReferenceSort>("reference-checks-sort", REFERENCE_SORTS, "activity");
 
   // Date-range scoping happens first, separately from the status/outcome/
   // search filters below, so the stats row and the "Awaiting verification"
@@ -49,18 +52,23 @@ export default function ReferenceChecksPage() {
   // sends them — surface that queue first and separately so it can't get
   // lost among records that are already in progress. Not subject to the
   // status/outcome/search filters below: it's always the full queue.
-  const awaitingVerification = dateFiltered.filter((c) => c.status === "Awaiting Verification");
+  const awaitingVerification = sortReferenceChecks(
+    dateFiltered.filter((c) => c.status === "Awaiting Verification"),
+    sort,
+    candidates
+  );
 
   const rest = React.useMemo(() => {
     const q = search.trim().toLowerCase();
-    return dateFiltered.filter((c) => {
+    const matching = dateFiltered.filter((c) => {
       if (c.status === "Awaiting Verification") return false;
       if (statusFilter !== "all" && c.status !== statusFilter) return false;
       if (outcomeFilter !== "all" && c.outcome !== outcomeFilter) return false;
       if (q && !getCandidateForRefCheck(c, candidates)?.name.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [dateFiltered, candidates, statusFilter, outcomeFilter, search]);
+    return sortReferenceChecks(matching, sort, candidates);
+  }, [dateFiltered, candidates, statusFilter, outcomeFilter, search, sort]);
 
   const statusCounts = React.useMemo(() => {
     const counts: Record<string, number> = {
@@ -175,6 +183,7 @@ export default function ReferenceChecksPage() {
             <SelectItem value="Mixed">Mixed</SelectItem>
           </SelectContent>
         </Select>
+        <SortSelect value={sort} onChange={setSort} options={REFERENCE_SORTS} />
       </div>
 
       {referenceChecks.length === 0 ? (
