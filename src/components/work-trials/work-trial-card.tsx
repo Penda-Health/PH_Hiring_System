@@ -23,12 +23,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   getDisplayStatus,
+  getFeedbackState,
   getCandidateForTrial,
   getBranchForTrial,
   CULTURE_AUTO_FAIL_BELOW,
   TECHNICAL_AUTO_FAIL_BELOW,
 } from "@/lib/work-trial-helpers";
 import { ScoreEntryDialog } from "./score-entry-dialog";
+import { FEEDBACK_STATE_STYLES } from "./feedback-state-styles";
 import { useRecruitmentData } from "@/lib/data-store/recruitment-context";
 import { AI_STATUS_STYLES } from "@/lib/reference-check-helpers";
 import { CalendarPlus, Check, ChevronDown, ClipboardCheck, Copy, Download, Mail, Pencil, RefreshCw, Sparkles, Trash2 } from "lucide-react";
@@ -683,6 +685,8 @@ export function WorkTrialCard({
   const branch    = getBranchForTrial(trial, branches);
   const role      = openRoles.find((r) => r.id === (trial.roleId ?? candidate?.roleId));
   const status    = getDisplayStatus(trial);
+  const feedback  = getFeedbackState(trial);
+  const feedbackStyle = feedback ? FEEDBACK_STATE_STYLES[feedback] : null;
   const isOrphaned = !candidate;
 
   const pendingApproval = trial.formSubmittedAt && trial.submittedByRole === "Incharge" && !trial.bmApprovedAt;
@@ -767,7 +771,7 @@ export function WorkTrialCard({
 
   return (
     <>
-      <Card className={isOrphaned ? "border-destructive/40" : undefined}>
+      <Card className={isOrphaned ? "border-destructive/40" : feedbackStyle?.card}>
         <CardHeader className="flex flex-row items-start justify-between pb-2">
           <div className="flex-1 min-w-0">
             <CardTitle className="text-base flex items-center gap-2">
@@ -810,7 +814,9 @@ export function WorkTrialCard({
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
-            <Badge className={STATUS_STYLES[status]}>{status}</Badge>
+            <Badge className={feedbackStyle?.badge ?? STATUS_STYLES[status]}>
+              {feedbackStyle?.label ?? status}
+            </Badge>
           </div>
         </CardHeader>
 

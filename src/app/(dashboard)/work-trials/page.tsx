@@ -11,8 +11,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Check, ClipboardCheck, Copy, Download, LayoutList, Columns3, RefreshCw, Trash2, ListChecks, Clock, ClipboardList, CheckCircle2, TrendingUp, X } from "lucide-react";
-import { getDisplayStatus, getCandidateForTrial, getBranchForTrial } from "@/lib/work-trial-helpers";
+import {
+  getDisplayStatus,
+  getFeedbackState,
+  FeedbackState,
+  getCandidateForTrial,
+  getBranchForTrial,
+} from "@/lib/work-trial-helpers";
 import { ManualReviewDialog } from "@/components/work-trials/work-trial-card";
+import { FEEDBACK_STATE_STYLES } from "@/components/work-trials/feedback-state-styles";
 import { MONTH_RANGE_OPTIONS, MonthRangeOption } from "@/lib/pipeline-helpers";
 import { isWithinMonthRange } from "@/lib/date-utils";
 import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
@@ -440,12 +447,36 @@ export default function WorkTrialsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
             {kanbanColumns.map((col) => {
               const colTrials = filtered.filter((t) => getDisplayStatus(t) === col.status);
+              // In Awaiting Score, group by why it's waiting: unconfirmed
+              // arrivals first (the BM hasn't touched them), then no-shows
+              // to close out, then arrived-and-awaiting-scores.
+              const feedbackCounts = new Map<FeedbackState, number>();
+              if (col.status === "Awaiting Score") {
+                const order: Record<FeedbackState, number> = { "arrival-unconfirmed": 0, "no-show": 1, "score-pending": 2 };
+                colTrials.sort((a, b) => order[getFeedbackState(a)!] - order[getFeedbackState(b)!] || a.date.localeCompare(b.date));
+                for (const t of colTrials) {
+                  const f = getFeedbackState(t)!;
+                  feedbackCounts.set(f, (feedbackCounts.get(f) ?? 0) + 1);
+                }
+              }
               return (
                 <div key={col.status} className="space-y-3">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">{col.label}</span>
                     <Badge variant="outline" className="text-xs">{colTrials.length}</Badge>
                   </div>
+                  {feedbackCounts.size > 0 && (
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      {(Object.keys(FEEDBACK_STATE_STYLES) as FeedbackState[])
+                        .filter((f) => feedbackCounts.has(f))
+                        .map((f) => (
+                          <span key={f} className="flex items-center gap-1.5">
+                            <span className={`h-2 w-2 rounded-full ${FEEDBACK_STATE_STYLES[f].dot}`} />
+                            {FEEDBACK_STATE_STYLES[f].label} · {feedbackCounts.get(f)}
+                          </span>
+                        ))}
+                    </div>
+                  )}
                   {colTrials.length === 0 ? (
                     <p className="text-xs text-muted-foreground px-1">None</p>
                   ) : (
@@ -527,7 +558,14 @@ export default function WorkTrialsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="space-y-1">
-                        <Badge className={STATUS_BADGE[status]}>{status}</Badge>
+                        {(() => {
+                          const f = getFeedbackState(trial);
+                          return f ? (
+                            <Badge className={FEEDBACK_STATE_STYLES[f].badge}>{FEEDBACK_STATE_STYLES[f].label}</Badge>
+                          ) : (
+                            <Badge className={STATUS_BADGE[status]}>{status}</Badge>
+                          );
+                        })()}
                         {pendingApproval && (
                           <p className="text-xs text-amber-600 dark:text-amber-400">Pending BM approval</p>
                         )}

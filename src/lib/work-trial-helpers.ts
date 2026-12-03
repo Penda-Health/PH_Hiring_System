@@ -2,11 +2,39 @@ import { Branch, Candidate, WorkTrial } from "@/types";
 
 export type WorkTrialDisplayStatus = "Awaiting Arrival" | "Awaiting Score" | "Complete";
 
-export function getDisplayStatus(trial: WorkTrial): WorkTrialDisplayStatus {
-  if (trial.arrivalMarked === null) return "Awaiting Arrival";
-  if (trial.total === null) return "Awaiting Score";
-  return "Complete";
+function todayLocalIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+/** The trial day is over (its date is before today), so feedback is due. */
+export function isFeedbackDue(trial: WorkTrial): boolean {
+  return Boolean(trial.date) && trial.date.slice(0, 10) < todayLocalIso();
+}
+
+export function getDisplayStatus(trial: WorkTrial): WorkTrialDisplayStatus {
+  if (trial.total !== null) return "Complete";
+  // Once the trial date has passed, an unmarked arrival is no longer
+  // "awaiting arrival": the day happened and the BM owes feedback.
+  if (trial.arrivalMarked === null && !isFeedbackDue(trial)) return "Awaiting Arrival";
+  return "Awaiting Score";
+}
+
+/**
+ * Why an Awaiting Score trial is still waiting, so cards can be shaded:
+ *   arrival-unconfirmed: the day passed and nobody marked arrival either way
+ *   score-pending:       the candidate arrived; scores not in yet
+ *   no-show:             marked as not arrived; needs reviewing and closing
+ */
+export type FeedbackState = "arrival-unconfirmed" | "score-pending" | "no-show";
+
+export function getFeedbackState(trial: WorkTrial): FeedbackState | null {
+  if (getDisplayStatus(trial) !== "Awaiting Score") return null;
+  if (trial.arrivalMarked === null) return "arrival-unconfirmed";
+  if (trial.arrivalMarked === false) return "no-show";
+  return "score-pending";
+}
+
 
 export function getCandidateForTrial(trial: WorkTrial, candidates: Candidate[]) {
   return candidates.find((c) => c.id === trial.candidateId);
