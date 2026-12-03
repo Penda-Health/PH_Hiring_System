@@ -138,7 +138,15 @@ export function RequisitionTable({
                 : STAGE_BADGE[stage];
             const where = req.branchId ? branchName(req.branchId, branches) : req.department;
             return (
-              <TableRow key={req.id} className={cn(row.waitingOnMe && "bg-penda-blue-light/40", stage === "closed" && "opacity-75")}>
+              <TableRow
+                key={req.id}
+                onClick={() => setActive({ id: req.id, mode })}
+                className={cn(
+                  "cursor-pointer hover:bg-muted/40",
+                  row.waitingOnMe && "bg-penda-blue-light/40",
+                  stage === "closed" && "opacity-75"
+                )}
+              >
                 <TableCell className="align-top">
                   <div className="font-medium leading-snug">
                     {req.roleTitle}
@@ -177,7 +185,8 @@ export function RequisitionTable({
                     <div className="text-xs text-muted-foreground">{progressLine(row)}</div>
                   </div>
                 </TableCell>
-                <TableCell className="align-top">
+                {/* Buttons act on their own; a click here mustn't also open the row. */}
+                <TableCell className="align-top" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-end gap-2">
                     {canResend && (
                       <Button
@@ -231,6 +240,8 @@ export function RequisitionTable({
         <RequisitionApprovalDialog
           requisition={activeReq}
           mode={active.mode}
+          branches={branches}
+          role={rows.find((r) => r.req.id === activeReq.id)?.role}
           open
           onOpenChange={(open) => !open && setActive(null)}
           onDecide={(decision, comment) =>
