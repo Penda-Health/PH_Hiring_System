@@ -290,6 +290,7 @@ function NewIpsGapRequisitionForm() {
             <ApprovalChainPreview
               steps={workflowPreview?.IPS ?? null}
               type="IPS Gap"
+              gapReason={gapReason}
               branch={ipsBranches.find((b) => b.id === branchId)}
             />
           )}

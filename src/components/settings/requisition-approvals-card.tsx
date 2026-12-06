@@ -254,6 +254,17 @@ function StepRow({
         ) : (
           <p className="text-xs text-muted-foreground">{roleHint(type)}</p>
         )}
+        {segment !== "SO" && (
+          <label className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5"
+              checked={!!step.newAdditionsOnly}
+              onChange={(e) => onChange({ newAdditionsOnly: e.target.checked || undefined })}
+            />
+            New additions only — skipped for replacements (transfer, promotion, resignation, termination)
+          </label>
+        )}
       </div>
     </div>
   );
@@ -481,7 +492,7 @@ export function RequisitionApprovalsCard({ profiles, branches }: { profiles: Use
         : { ...s, approverName: "", approverEmail: "" };
     const cleaned: RequisitionWorkflows = {
       IPS: { steps: workflows.IPS.steps.map((s) => ({ ...cleanStep(s), appliesTo: undefined })) },
-      SO: { steps: workflows.SO.steps.map(cleanStep) },
+      SO: { steps: workflows.SO.steps.map((s) => ({ ...cleanStep(s), newAdditionsOnly: undefined })) },
       CallCentre: {
         steps: stepsOf(workflows, "CallCentre").map((s) => ({ ...cleanStep(s), appliesTo: undefined })),
         branchId: workflows.CallCentre?.branchId || callCentreBranch(undefined, branches)?.id,

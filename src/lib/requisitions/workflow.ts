@@ -4,6 +4,8 @@ import {
   ApprovalStepApproverType,
   Branch,
   CallCentreApprovalWorkflow,
+  GapReason,
+  isReplacementGap,
   RegionalManagerContact,
   RequisitionApprovalStep,
   RequisitionApprovalWorkflow,
@@ -87,12 +89,24 @@ export function defaultSteps(key: WorkflowKey): RequisitionApprovalStep[] {
   }));
 }
 
-/** The steps a given requisition type actually goes through, in order. */
+/** Whether a step is part of the chain for this kind of request. */
+export function stepApplies(
+  step: Pick<RequisitionApprovalStep, "appliesTo" | "newAdditionsOnly">,
+  type: RequisitionType,
+  gapReason?: GapReason | null
+): boolean {
+  if (step.appliesTo?.length && !step.appliesTo.includes(type)) return false;
+  if (step.newAdditionsOnly && isReplacementGap(gapReason)) return false;
+  return true;
+}
+
+/** The steps a given request actually goes through, in order. */
 export function stepsForType(
   workflow: RequisitionApprovalWorkflow | undefined | null,
-  type: RequisitionType
+  type: RequisitionType,
+  gapReason?: GapReason | null
 ): RequisitionApprovalStep[] {
-  return (workflow?.steps ?? []).filter((s) => !s.appliesTo?.length || s.appliesTo.includes(type));
+  return (workflow?.steps ?? []).filter((s) => stepApplies(s, type, gapReason));
 }
 
 export function sameEmail(a: string | undefined | null, b: string | undefined | null): boolean {
@@ -100,17 +114,21 @@ export function sameEmail(a: string | undefined | null, b: string | undefined | 
 }
 
 /** What request forms show about a workflow — who, not how to reach them. */
-export type WorkflowPreviewStep = Pick<RequisitionApprovalStep, "label" | "approverName" | "appliesTo" | "approverType" | "confirmsGap">;
+export type WorkflowPreviewStep = Pick<
+  RequisitionApprovalStep,
+  "label" | "approverName" | "appliesTo" | "approverType" | "confirmsGap" | "newAdditionsOnly"
+>;
 export type WorkflowPreview = Record<WorkflowKey, WorkflowPreviewStep[]>;
 
 export function toWorkflowPreview(workflows: Partial<Record<WorkflowKey, RequisitionApprovalWorkflow>> | null): WorkflowPreview {
   const strip = (workflow?: RequisitionApprovalWorkflow) =>
-    (workflow?.steps ?? []).map(({ label, approverName, appliesTo, approverType, confirmsGap }) => ({
+    (workflow?.steps ?? []).map(({ label, approverName, appliesTo, approverType, confirmsGap, newAdditionsOnly }) => ({
       label,
       approverName,
       appliesTo,
       approverType,
       confirmsGap,
+      newAdditionsOnly,
     }));
   return { IPS: strip(workflows?.IPS), SO: strip(workflows?.SO), CallCentre: strip(workflows?.CallCentre) };
 }

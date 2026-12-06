@@ -167,7 +167,7 @@ export async function createRequisitionWithApproval(input: NewRequisitionInput):
     input = { ...input, branchId: callCentreBranch(workflows?.CallCentre, branches)?.id };
   }
   const branch = branches.find((b) => b.id === input.branchId);
-  const configured = stepsForType(workflowFor(workflows, input), input.type).map((s) =>
+  const configured = stepsForType(workflowFor(workflows, input), input.type, input.gapReason).map((s) =>
     resolveStep(s, branch, workflows?.regionalManagers)
   );
   // Nobody approves their own request: a step whose approver is the

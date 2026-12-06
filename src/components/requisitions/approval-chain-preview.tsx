@@ -3,9 +3,9 @@
 // "Who will approve this" strip on the request forms, driven by the live
 // workflow from Settings → Requisition approvals rather than a hard-coded list.
 import * as React from "react";
-import { RequisitionType } from "@/types";
+import { GapReason, RequisitionType } from "@/types";
 import { Badge } from "@/components/ui/badge";
-import { WorkflowPreview, WorkflowPreviewStep } from "@/lib/requisitions/workflow";
+import { stepApplies, WorkflowPreview, WorkflowPreviewStep } from "@/lib/requisitions/workflow";
 
 /** Who a step means, as far as the form can tell before submitting. */
 function stepWho(step: WorkflowPreviewStep, branch?: { regionalManager?: string; branchManager?: string }): string {
@@ -17,15 +17,18 @@ function stepWho(step: WorkflowPreviewStep, branch?: { regionalManager?: string;
 export function ApprovalChainPreview({
   steps,
   type,
+  gapReason,
   branch,
 }: {
   steps: WorkflowPreviewStep[] | null;
   type: RequisitionType;
+  /** Steps marked "new additions only" drop out when this is a replacement. */
+  gapReason?: GapReason;
   /** The branch picked on the form, so RM/BM steps can show the actual person. */
   branch?: { regionalManager?: string; branchManager?: string };
 }) {
   if (steps === null) return <p className="text-sm text-muted-foreground">Loading approvers…</p>;
-  const applicable = steps.filter((s) => !s.appliesTo?.length || s.appliesTo.includes(type));
+  const applicable = steps.filter((s) => stepApplies(s, type, gapReason));
   if (applicable.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">

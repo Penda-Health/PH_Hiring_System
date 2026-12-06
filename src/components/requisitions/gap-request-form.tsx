@@ -485,6 +485,7 @@ export function GapRequestForm({ variant }: { variant: GapRequestVariant }) {
           <ApprovalChainPreview
             steps={approvers}
             type={requestShape(variant, gapReason).type}
+            gapReason={gapReason}
             branch={branches.find((b) => b.id === branchId)}
           />
           <p className="text-xs text-muted-foreground">

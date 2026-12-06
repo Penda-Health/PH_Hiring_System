@@ -35,6 +35,11 @@ export type GapReason =
   | "Termination"
   | "New Addition";
 
+/** Every gap reason except "New Addition" backfills someone who left the post. */
+export function isReplacementGap(reason: GapReason | undefined | null): boolean {
+  return !!reason && reason !== "New Addition";
+}
+
 export type RequisitionType = "SO New Role" | "SO Replacement" | "IPS Gap";
 
 export type RequisitionStatus =
@@ -247,6 +252,11 @@ export interface RequisitionApprovalStep {
    * "Confirm gap" rather than "Approve". Mechanically it's an approval.
    */
   confirmsGap?: boolean;
+  /**
+   * Only for brand-new headcount: the step is left out of the chain when the
+   * request replaces someone (any gap reason other than "New Addition").
+   */
+  newAdditionsOnly?: boolean;
 }
 
 export interface RequisitionApprovalWorkflow {

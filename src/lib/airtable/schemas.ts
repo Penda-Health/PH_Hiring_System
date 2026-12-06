@@ -143,6 +143,7 @@ const approvalStepSchema = z
     approverEmail: z.string().trim().toLowerCase().max(255),
     appliesTo: z.array(z.enum(["SO New Role", "SO Replacement", "IPS Gap"])).max(3).optional(),
     confirmsGap: z.boolean().optional(),
+    newAdditionsOnly: z.boolean().optional(),
   })
   .superRefine((step, ctx) => {
     if ((step.approverType ?? "person") !== "person") return;
