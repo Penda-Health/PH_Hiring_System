@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { USER_ROLE_LABELS } from "@/types";
 import { MobileNav } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
+import { MyTasksButton, resetMyTasksPopup } from "./my-tasks-popup";
 
 function initials(name: string) {
   return name
@@ -33,6 +34,7 @@ export function Topbar() {
     <header className="flex items-center h-16 px-4 md:px-6 border-b border-white/50 dark:border-white/10 bg-white/65 dark:bg-white/[0.04] backdrop-blur-xl backdrop-saturate-150">
       <MobileNav />
       <div className="flex items-center gap-3 ml-auto">
+        <MyTasksButton />
         <ThemeToggle />
         <div className="text-right">
           <p className="text-sm font-medium leading-none">{user.name}</p>
@@ -56,7 +58,13 @@ export function Topbar() {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout} className="text-destructive">
+            <DropdownMenuItem
+              onClick={() => {
+                resetMyTasksPopup();
+                logout();
+              }}
+              className="text-destructive"
+            >
               <LogOut className="h-4 w-4" />
               Log out
             </DropdownMenuItem>
